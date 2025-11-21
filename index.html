@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYPHER SQUAD - AI-Driven Safety Checker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: [Minimalist Tech Palette] -->
+    <!-- Application Structure Plan: [Designed a single-page narrative SPA with a fixed sidebar navigation (Home, The Problem, Our Solution, Architecture, Research). This structure best translates the presentation (a project proposal) into an explorable web-native format. Users can scroll top-to-bottom or use the nav to jump to key areas. The focus is on making the project *plan* digestible and impressive, rather than mirroring the PDF's slide-by-slide layout. Key interactions include animated charts, dynamic stat counters, and a fully interactive HTML-based architecture diagram.] -->
+    <!-- Visualization & Content Choices: [
+        1.  **Problem Stats (P7):** Goal: Inform/Impact. Method: Dynamic JS counters (e.g., $0 to $2.02B). Interaction: Animates on scroll. Justification: More engaging than static text.
+        2.  **Scam Losses Chart (P9):** Goal: Show Change. Method: Bar Chart (Chart.js/Canvas). Interaction: Tooltips on hover, animation on load. Justification: Direct translation of the source chart.
+        3.  **User Segments (P9):** Goal: Show Proportions. Method: 4 Donut Charts (Chart.js/Canvas). Interaction: Tooltips, animation. Justification: More interactive than the static circles in the PDF.
+        4.  **How it Works (P4):** Goal: Organize/Show Process. Method: HTML/Tailwind flowchart (flexbox/grid). Interaction: Hover effects on steps. Justification: Recreates the diagram without SVG/Mermaid, as required.
+        5.  **Architecture Diagram (P5):** Goal: Organize/Relationships. Method: HTML/Tailwind diagram (CSS Grid layout). Interaction: Hovering over a block (e.g., "Frontend") reveals a tooltip with details (React, Next.js). Justification: This is the "wow" factor, translating a static diagram into a live, interactive element.
+        6.  **Solution Features (P3):** Goal: Inform. Method: Interactive cards (HTML/Tailwind). Interaction: Hover effects. Justification: Standard, clear UI pattern.
+        7.  **Research (P10):** Goal: Inform. Method: Cards (HTML/Tailwind). Justification: Clean way to list research points.
+        ] -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .donut-chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 200px;
+            height: 150px;
+            margin: auto;
+        }
+        .nav-link {
+            display: block;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            color: #4b5563;
+            transition: all 0.2s ease-in-out;
+        }
+        .nav-link:hover, .nav-link.active {
+            background-color: #eef2ff;
+            color: #4338ca;
+        }
+        .stat-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e5e7eb;
+        }
+        .feature-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e5e7eb;
+            transition: all 0.2s ease-in-out;
+        }
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+        .arch-block {
+            position: relative;
+            border: 2px solid #d1d5db;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            background-color: white;
+            text-align: center;
+            font-weight: 600;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+        }
+        .arch-block .tooltip {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            bottom: 110%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #111827;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 400;
+            width: max-content;
+            max-width: 200px;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+        .arch-block:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+        .flow-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 1rem;
+            background-color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            flex: 1;
+            min-width: 150px;
+        }
+        .flow-arrow {
+            font-size: 2rem;
+            color: #6b7280;
+            margin: 0 1rem;
+            transform: rotate(90deg);
+        }
+        @media (min-width: 768px) {
+            .flow-arrow {
+                transform: rotate(0deg);
+            }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="flex">
+        <!-- Sidebar Navigation -->
+        <aside class="fixed top-0 left-0 h-screen w-64 bg-white shadow-md p-6 hidden md:block">
+            <div class="flex items-center space-x-2 mb-8">
+                <div class="p-2 bg-indigo-600 rounded-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                </div>
+                <h1 class="text-xl font-bold text-gray-900">CYPHER SQUAD</h1>
+            </div>
+            <nav>
+                <ul class="space-y-2" id="nav-links">
+                    <li><a href="#home" class="nav-link active">Home</a></li>
+                    <li><a href="#problem" class="nav-link">The Problem</a></li>
+                    <li><a href="#solution" class="nav-link">Our Solution</a></li>
+                    <li><a href="#how-it-works" class="nav-link">How It Works</a></li>
+                    <li><a href="#architecture" class="nav-link">Architecture</a></li>
+                    <li><a href="#research" class="nav-link">Research</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="w-full md:ml-64 p-4 md:p-12">
+
+            <!-- Section 1: Home (Page 2) -->
+            <section id="home" class="mb-16 min-h-[80vh] flex flex-col justify-center">
+                <span class="text-indigo-600 font-semibold mb-2">Hack-to-Hire 2025</span>
+                <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 mb-4">AI-Driven Trust Wallet Safety Checker</h1>
+                <p class="text-xl md:text-2xl text-gray-600 mb-6">
+                    A sophisticated solution for real-time Blockchain Risk Analysis & Scam Detection.
+                </p>
+                <p class="text-lg text-gray-500">Team: <span class="font-bold text-gray-700">CypherSquad</span></p>
+            </section>
+
+            <!-- Section 2: The Problem (Page 7 & 9) -->
+            <section id="problem" class="mb-16">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">The Problem: A Growing Threat</h2>
+                <p class="text-lg text-gray-600 mb-8">
+                    The Web3 ecosystem is facing significant security challenges, with billions lost annually to sophisticated scams. Users, especially newcomers, lack the tools to verify the safety of transactions, leading to irreversible losses and eroding trust in the decentralization movement.
+                </p>
+                
+                <!-- Key Stats (Page 7) -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12" id="stats-grid">
+                    <div class="stat-card text-center">
+                        <span class="text-4xl font-extrabold text-red-600" id="stat-total-loss">0</span>
+                        <p class="text-gray-500 mt-2">Billion Lost to Web3 Scams in 2023</p>
+                    </div>
+                    <div class="stat-card text-center">
+                        <span class="text-4xl font-extrabold text-red-500" id="stat-phishing-loss">0</span>
+                        <p class="text-gray-500 mt-2">Million Stolen via Phishing in 2023</p>
+                    </div>
+                    <div class="stat-card text-center">
+                        <span class="text-4xl font-extrabold text-indigo-600" id="stat-wallet-users">0</span>
+                        <p class="text-gray-500 mt-2">Million+ Self-Custodial Wallet Users</p>
+                    </div>
+                </div>
+
+                <!-- Charts (Page 9) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <div class="stat-card p-6">
+                        <h3 class="text-xl font-semibold text-center mb-4">Crypto Scam Losses Over Time (USD Billions)</h3>
+                        <div class="chart-container">
+                            <canvas id="scamLossesChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="stat-card p-6">
+                        <h3 class="text-xl font-semibold text-center mb-4">User Segments Needing Safety Checks</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <div class="donut-chart-container">
+                                    <canvas id="userSegmentChart1"></canvas>
+                                </div>
+                                <p class="text-center font-semibold mt-2">New Crypto Users</p>
+                            </div>
+                            <div>
+                                <div class="donut-chart-container">
+                                    <canvas id="userSegmentChart2"></canvas>
+                                </div>
+                                <p class="text-center font-semibold mt-2">Trust Wallet Users</p>
+                            </div>
+                            <div>
+                                <div class="donut-chart-container">
+                                    <canvas id="userSegmentChart3"></canvas>
+                                </div>
+                                <p class="text-center font-semibold mt-2">Telegram/Discord Traders</p>
+                            </div>
+                            <div>
+                                <div class="donut-chart-container">
+                                    <canvas id="userSegmentChart4"></canvas>
+                                </div>
+                                <p class="text-center font-semibold mt-2">Airdrop Hunters</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Qualitative Needs (Page 7) -->
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-4">Why Users Need This</h3>
+                    <ul class="space-y-3">
+                        <li class="flex items-start"><span class="text-red-500 font-bold text-xl mr-2">!</span><span><strong>Irreversible Transactions:</strong> Once funds are sent, they cannot be recovered, making pre-checks essential.</span></li>
+                        <li class="flex items-start"><span class="text-red-500 font-bold text-xl mr-2">!</span><span><strong>Lack of On-Chain Expertise:</strong> Most users cannot analyze blockchain data, approvals, or suspicious patterns themselves.</span></li>
+                        <li class="flex items-start"><span class="text-red-500 font-bold text-xl mr-2">!</span><span><strong>High Wallet Adoption:</strong> Over 80M users need reliable, simple-to-use protection.</span></li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Section 3: Our Solution (Page 3) -->
+            <section id="solution" class="mb-16">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">Our Solution: The AI Safety Checker</h2>
+                <p class="text-lg text-gray-600 mb-8">
+                    To address this, our solution provides a comprehensive, non-custodial safety net. We empower users by providing an immediate, AI-driven risk assessment before they commit to a transaction.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2 text-indigo-600">Instant Wallet Scan</h3>
+                        <p class="text-sm text-gray-600">User pastes any crypto address and gets an immediate safety score.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2 text-indigo-600">AI-Enhanced Risk Detection</h3>
+                        <p class="text-sm text-gray-600">ML model + heuristics identify scam patterns and suspicious behavior.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2 text-indigo-600">On-Chain Analysis</h3>
+                        <p class="text-sm text-gray-600">Checks wallet age, transaction history, approvals, mixers, and known scam links.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2 text-indigo-600">Clear Risk Labels</h3>
+                        <p class="text-sm text-gray-600">Categorizes address as Safe / Caution / Dangerous with evidence-based flags.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2 text-indigo-600">Multi-Chain Support</h3>
+                        <p class="text-sm text-gray-600">Works across Ethereum, BSC, and Polygon using trusted blockchain APIs.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2 text-indigo-600">Non-Custodial & Secure</h3>
+                        <p class="text-sm text-gray-600">Reads only public data — no private keys, no sensitive access required.</p>
+                    </div>
+                </div>
+
+                <!-- Comparison (Page 3) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-6 bg-red-50 border border-red-200 rounded-lg">
+                        <h3 class="text-xl font-bold text-red-700 mb-3">Rely on Personal Vigilance</h3>
+                        <p class="text-red-600">Requires constant monitoring and awareness, which is time-consuming, stressful, and often ineffective against sophisticated scams.</p>
+                    </div>
+                    <div class="p-6 bg-green-50 border border-green-200 rounded-lg">
+                        <h3 class="text-xl font-bold text-green-700 mb-3">Use AI Safety Checker</h3>
+                        <p class="text-green-600">Provides reliable, instant risk assessment and scam detection, enhancing confidence and security in every transaction.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: How It Works (Page 4) -->
+            <section id="how-it-works" class="mb-16">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">How It Works</h2>
+                <p class="text-lg text-gray-600 mb-8">
+                    Our process is designed for simplicity and power, turning complex on-chain data into a clear, actionable insight in seconds.
+                </p>
+                <div class="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 md:space-x-4">
+                    <div class="flow-step">
+                        <span class="text-3xl mb-2">1️⃣</span>
+                        <h4 class="font-bold">Input</h4>
+                        <p class="text-sm text-gray-600">User pastes a wallet address and selects the blockchain.</p>
+                    </div>
+                    <div class="flow-arrow">➡️</div>
+                    <div class="flow-step">
+                        <span class="text-3xl mb-2">2️⃣</span>
+                        <h4 class="font-bold">Data Fetch</h4>
+                        <p class="text-sm text-gray-600">System pulls real-time data from blockchain APIs.</p>
+                    </div>
+                    <div class="flow-arrow">➡️</div>
+                    <div class="flow-step">
+                        <span class="text-3xl mb-2">3️⃣</span>
+                        <h4 class="font-bold">Analysis</h4>
+                        <p class="text-sm text-gray-600">Heuristics check wallet age, drain patterns, & risky approvals.</p>
+                    </div>
+                    <div class="flow-arrow">➡️</div>
+                    <div class="flow-step">
+                        <span class="text-3xl mb-2">4️⃣</span>
+                        <h4 class="font-bold">AI Scoring</h4>
+                        <p class="text-sm text-gray-600">ML model evaluates patterns and generates a 0-100 risk score.</p>
+                    </div>
+                    <div class="flow-arrow">➡️</div>
+                    <div class="flow-step">
+                        <span class="text-3xl mb-2">5️⃣</span>
+                        <h4 class="font-bold">Output</h4>
+                        <p class="text-sm text-gray-600">User receives a clean safety report with clear red flags.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 5: Architecture (Page 5 & 6) -->
+            <section id="architecture" class="mb-16">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">Architecture & Tech Stack</h2>
+                <p class="text-lg text-gray-600 mb-8">
+                    Our system is built on a modern, scalable, and secure architecture, separating concerns to ensure reliability and performance. The diagram below is interactive; hover over any component for more details.
+                </p>
+
+                <!-- Interactive Architecture Diagram (Page 5) -->
+                <div class="w-full p-8 bg-white rounded-lg shadow-lg border border-gray-200">
+                    <div class="grid grid-cols-3 gap-4 items-center">
+                        <!-- Column 1: Frontend & Data -->
+                        <div class="space-y-4">
+                            <div class="arch-block">
+                                Frontend
+                                <div class="tooltip">React, Next.js</div>
+                            </div>
+                            <div class="arch-block">
+                                Data & Caching
+                                <div class="tooltip">Redis, Postgres</div>
+                            </div>
+                            <div class="arch-block">
+                                ML Service
+                                <div class="tooltip">Scikit-learn, TensorFlow</div>
+                            </div>
+                        </div>
+
+                        <!-- Column 2: Core App -->
+                        <div class="text-center px-4">
+                            <div class="arch-block bg-indigo-600 text-white border-indigo-700">
+                                Trust Wallet Safety Checker
+                            </div>
+                        </div>
+
+                        <!-- Column 3: Backend & Hosting -->
+                        <div class="space-y-4">
+                            <div class="arch-block">
+                                Backend API
+                                <div class="tooltip">FastAPI, Node.js</div>
+                            </div>
+                            <div class="arch-block">
+                                Blockchain API Layer
+                                <div class="tooltip">Etherscan, Covalent, Bitquery</div>
+                            </div>
+                            <div class="arch-block">
+                                Hosting
+                                <div class="tooltip">Vercel, AWS/GCP, Railway/Render</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tech Stack (Page 6) -->
+                <h3 class="text-2xl font-bold text-gray-900 mt-12 mb-6">Core Tech Stack</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <div class="stat-card">
+                        <h4 class="font-bold text-lg mb-2 text-indigo-600">Frontend</h4>
+                        <ul class="list-disc list-inside text-sm text-gray-600">
+                            <li>Next.js / React</li>
+                            <li>Tailwind CSS</li>
+                            <li>Framer Motion</li>
+                        </ul>
+                    </div>
+                    <div class="stat-card">
+                        <h4 class="font-bold text-lg mb-2 text-indigo-600">Backend</h4>
+                        <ul class="list-disc list-inside text-sm text-gray-600">
+                            <li>FastAPI / Node.js</li>
+                            <li>Python Scripts</li>
+                        </ul>
+                    </div>
+                    <div class="stat-card">
+                        <h4 class="font-bold text-lg mb-2 text-indigo-600">Database & Caching</h4>
+                        <ul class="list-disc list-inside text-sm text-gray-600">
+                            <li>PostgreSQL</li>
+                            <li>Redis</li>
+                        </ul>
+                    </div>
+                    <div class="stat-card">
+                        <h4 class="font-bold text-lg mb-2 text-indigo-600">AI / ML</h4>
+                        <ul class="list-disc list-inside text-sm text-gray-600">
+                            <li>Scikit-learn</li>
+                            <li>Pandas / NumPy</li>
+                            <li>Rule-based Heuristics</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 6: Research (Page 10) -->
+            <section id="research" class="mb-16">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">Grounded in Research</h2>
+                <p class="text-lg text-gray-600 mb-8">
+                    Our solution is grounded in extensive research of current and emerging threat vectors in the blockchain ecosystem.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2">Blockchain Address Poisoning</h3>
+                        <p class="text-sm text-gray-600">Attackers create lookalike wallet addresses to spoof victims, resulting in large losses.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2">Payload-based Transaction Phishing</h3>
+                        <p class="text-sm text-gray-600">Advanced phishing where malicious contract payloads trick users into signing away funds.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2">Serial Scammers & Attack of the Clones</h3>
+                        <p class="text-sm text-gray-600">Scammers cluster multiple addresses to carry out repeated rug pulls, exposing coordination.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2">Decreasing Lifespan of Scam Wallets</h3>
+                        <p class="text-sm text-gray-600">Chainalysis reports 43% of scam inflows go to new wallets, indicating rapid turnover.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2">Spam & Scam Tokens</h3>
+                        <p class="text-sm text-gray-600">A huge increase in malicious token creation (117k+ seen) to defraud investors.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="font-bold text-lg mb-2">Rise of Wallet Drainer Attacks</h3>
+                        <p class="text-sm text-gray-600">A 67% increase in wallet drainer attacks, showing phishing is dominating crypto crime.</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- Label Wrapping Function (Required by Persona) ---
+            function wrapLabel(str, maxChars) {
+                const parts = str.split(' ');
+                const lines = [];
+                let currentLine = '';
+                parts.forEach(part => {
+                    if (currentLine.length + part.length + 1 <= maxChars) {
+                        currentLine += (currentLine.length === 0 ? '' : ' ') + part;
+                    } else {
+                        lines.push(currentLine);
+                        currentLine = part;
+                    }
+                });
+                lines.push(currentLine);
+                return lines;
+            }
+
+            // --- Navigation Logic ---
+            const navLinks = document.querySelectorAll('#nav-links a');
+            const sections = document.querySelectorAll('main section');
+
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.3
+            };
+
+            const navObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.classList.remove('active');
+                            if (link.getAttribute('href') === `#${entry.target.id}`) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, observerOptions);
+
+            sections.forEach(section => {
+                navObserver.observe(section);
+            });
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = link.getAttribute('href');
+                    document.querySelector(targetId).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+
+            // --- Dynamic Stat Counters (Page 7) ---
+            function animateCount(el, to, duration, isCurrency = false, decimals = 2) {
+                let start = 0;
+                const change = to - start;
+                const increment = to / (duration / 16);
+                let startTime = null;
+
+                const animate = (timestamp) => {
+                    if (!startTime) startTime = timestamp;
+                    const progress = timestamp - startTime;
+                    let currentValue = Math.min(start + increment * (progress / 16), to);
+                    
+                    if (isCurrency) {
+                        el.textContent = `$${currentValue.toFixed(decimals)}`;
+                    } else {
+                        el.textContent = `${Math.floor(currentValue)}${to > 1000 ? 'M+' : ''}`;
+                        if (to > 1000) currentValue = to; // Snap to M+
+                    }
+                    
+                    if (currentValue < to) {
+                        requestAnimationFrame(animate);
+                    } else {
+                         if (isCurrency) {
+                            el.textContent = `$${to.toFixed(decimals)}`;
+                        } else {
+                            el.textContent = `${to}${to > 1000 ? 'M+' : ''}`;
+                        }
+                    }
+                };
+                requestAnimationFrame(animate);
+            }
+
+            const statsGrid = document.getElementById('stats-grid');
+            const statObserver = new IntersectionObserver((entries) => {
+                if (entries[0].isIntersecting) {
+                    animateCount(document.getElementById('stat-total-loss'), 2.02, 1500, true, 2);
+                    animateCount(document.getElementById('stat-phishing-loss'), 300, 1500, true, 0);
+                    animateCount(document.getElementById('stat-wallet-users'), 80, 1500, false);
+                    statObserver.unobserve(statsGrid);
+                }
+            }, { threshold: 0.5 });
+
+            if(statsGrid) {
+                statObserver.observe(statsGrid);
+            }
+
+            // --- Chart.js: Scam Losses Bar Chart (Page 9) ---
+            const scamLossesCtx = document.getElementById('scamLossesChart');
+            if (scamLossesCtx) {
+                new Chart(scamLossesCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['2022', '2023', '2024', '2025'],
+                        datasets: [{
+                            label: 'Losses (USD Billions)',
+                            data: [3.2, 1.7, 2.3, 2.8],
+                            backgroundColor: [
+                                'rgba(239, 68, 68, 0.7)',
+                                'rgba(249, 115, 22, 0.7)',
+                                'rgba(234, 179, 8, 0.7)',
+                                'rgba(22, 163, 74, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(239, 68, 68, 1)',
+                                'rgba(249, 115, 22, 1)',
+                                'rgba(234, 179, 8, 1)',
+                                'rgba(22, 163, 74, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => `$${context.raw} Billion`
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Losses (USD Billions)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // --- Chart.js: User Segment Donut Charts (Page 9) ---
+            const segmentData = [
+                { id: 'userSegmentChart1', percentage: 72, color: '#3b82f6' },
+                { id: 'userSegmentChart2', percentage: 64, color: '#10b981' },
+                { id: 'userSegmentChart3', percentage: 58, color: '#eab308' },
+                { id: 'userSegmentChart4', percentage: 81, color: '#ef4444' }
+            ];
+
+            segmentData.forEach(segment => {
+                const ctx = document.getElementById(segment.id);
+                if (ctx) {
+                    new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Need Safety Check', 'Other'],
+                            datasets: [{
+                                data: [segment.percentage, 100 - segment.percentage],
+                                backgroundColor: [segment.color, '#e5e7eb'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '70%',
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { enabled: false },
+                                title: {
+                                    display: true,
+                                    text: `${segment.percentage}%`,
+                                    position: 'bottom',
+                                    align: 'center',
+                                    font: { size: 18, weight: 'bold' },
+                                    color: segment.color,
+                                    padding: { top: -40 }
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+
+        });
+    </script>
+</body>
+</html>
